@@ -54,8 +54,8 @@ jobs:
           - x86_64
           
         sdk:
-          - openwrt-24.10
-          - SNAPSHOT
+          - 24.10.7
+          - 25.12.5
 
     steps:
       - uses: actions/checkout@v6
