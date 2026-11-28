@@ -44,6 +44,7 @@ jobs:
           name: aarch64_generic-*
           name_is_regexp: true
           path: aarch64
+          use_unzip: true
           
       - name: Download Core Artifact x86_64
         uses: dawidd6/action-download-artifact@v28
@@ -54,6 +55,7 @@ jobs:
           name:  x86_64-*
           name_is_regexp: true
           path: x86_64
+          use_unzip: true
 
 
 
