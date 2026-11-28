@@ -186,6 +186,7 @@ jobs:
           echo "</ul></body></html>" >> dist/index.html
           echo "📂 准备上传到 Cloudflare Pages 的文件列表："
           ls -la dist/
+          find dist/ -maxdepth 3 -ls
       - name: Deploy to Cloudflare Pages
         if: ${{ inputs.deploy_cf == 'true' }}
         uses: cloudflare/wrangler-action@v4.0.0
