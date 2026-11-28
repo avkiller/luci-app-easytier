@@ -36,22 +36,27 @@ jobs:
           echo "CORE_ID=$core_run_id" >> $GITHUB_ENV
 
       - name: Download Core Artifact aarch64
-        uses: dawidd6/action-download-artifact@v21
+        uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           run_id: ${{ env.CORE_ID }}
           repo: avkiller/luci-app-easytier
-          name: aarch64_generic-openwrt-24.10
+          name: aarch64_generic-*
+          name_is_regexp: true
           path: aarch64
           
       - name: Download Core Artifact x86_64
-        uses: dawidd6/action-download-artifact@v21
+        uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           run_id: ${{ env.CORE_ID }}
           repo: avkiller/luci-app-easytier
-          name:  x86_64-openwrt-24.10
+          name:  x86_64-*
+          name_is_regexp: true
           path: x86_64
+
+
+
 
       - name: Prepare Assets for EasyTier Release
         run: |
@@ -65,36 +70,61 @@ jobs:
           ls -la dist/aarch64/ 2>/dev/null || echo "dist/aarch64/ 不存在"
           ls -la dist/x86_64/ 2>/dev/null || echo "dist/x86_64/ 不存在"
           
-          # 2. 重命名一些arm64文件供脚本直接下载 
-          SOURCE_FILE_NOWEB=$(ls dist/aarch64/easytier-noweb_*_aarch64_generic.ipk 2>/dev/null | head -n1)
-          SOURCE_FILE_MAIN=$(ls dist/aarch64/easytier_[0-9]*_aarch64_generic.ipk 2>/dev/null | head -n1)
-          SOURCE_FILE_LUCI=$(ls dist/aarch64/luci-app-easytier*.ipk 2>/dev/null | head -n1)
-          SOURCE_FILE_I18N=$(ls dist/aarch64/luci-i18n-easytier*.ipk 2>/dev/null | head -n1)
+          # # 2. 重命名一些arm64文件供脚本直接下载 
+          # SOURCE_FILE_NOWEB=$(ls dist/aarch64/easytier-noweb_*_aarch64_generic.ipk 2>/dev/null | head -n1)
+          # SOURCE_FILE_MAIN=$(ls dist/aarch64/easytier_[0-9]*_aarch64_generic.ipk 2>/dev/null | head -n1)
+          # SOURCE_FILE_LUCI=$(ls dist/aarch64/luci-app-easytier*.ipk 2>/dev/null | head -n1)
+          # SOURCE_FILE_I18N=$(ls dist/aarch64/luci-i18n-easytier*.ipk 2>/dev/null | head -n1)
 
-          # 2.1 如果找到了，就复制；否则给出提示
-          if [ -n "$SOURCE_FILE_NOWEB" ]; then
-            cp -v "$SOURCE_FILE_NOWEB" dist/easytier_noweb_aarch64_generic.ipk
-          else
-            echo "⚠️ 没有找到 easytier-noweb 包，跳过创建通用副本"
-          fi
+          # # 2.1 如果找到了，就复制；否则给出提示
+          # if [ -n "$SOURCE_FILE_NOWEB" ]; then
+          #   cp -v "$SOURCE_FILE_NOWEB" dist/easytier_noweb_aarch64_generic.ipk
+          # else
+          #   echo "⚠️ 没有找到 easytier-noweb 包，跳过创建通用副本"
+          # fi
 
-          if [ -n "$SOURCE_FILE_MAIN" ]; then
-            cp -v "$SOURCE_FILE_MAIN" dist/easytier_main_aarch64_generic.ipk
-          else
-            echo "⚠️ 没有找到 easytier主包，跳过创建通用副本"
-          fi
+          # if [ -n "$SOURCE_FILE_MAIN" ]; then
+          #   cp -v "$SOURCE_FILE_MAIN" dist/easytier_main_aarch64_generic.ipk
+          # else
+          #   echo "⚠️ 没有找到 easytier主包，跳过创建通用副本"
+          # fi
 
-          if [ -n "$SOURCE_FILE_LUCI" ]; then
-            cp -v "$SOURCE_FILE_LUCI" dist/luci-app-easytier_all.ipk
-          else
-            echo "⚠️ 没有找到 luci easytier，跳过创建通用副本"
-          fi
+          # if [ -n "$SOURCE_FILE_LUCI" ]; then
+          #   cp -v "$SOURCE_FILE_LUCI" dist/luci-app-easytier_all.ipk
+          # else
+          #   echo "⚠️ 没有找到 luci easytier，跳过创建通用副本"
+          # fi
 
-           if [ -n "$SOURCE_FILE_I18N" ]; then
-            cp -v "$SOURCE_FILE_I18N" dist/luci-i18n-easytier-zh-cn.ipk
-          else
-            echo "⚠️ 没有找到 luci easytier中文包，跳过创建通用副本"
-          fi
+          #  if [ -n "$SOURCE_FILE_I18N" ]; then
+          #   cp -v "$SOURCE_FILE_I18N" dist/luci-i18n-easytier-zh-cn.ipk
+          # else
+          #   echo "⚠️ 没有找到 luci easytier中文包，跳过创建通用副本"
+          # fi
+
+          # 2. 定义别名复制辅助函数（找到匹配文件才复制，避免报错中断）
+          copy_alias() {
+            local pattern="$1"
+            local dest="$2"
+            local desc="$3"
+            local matched
+            matched=$(ls $pattern 2>/dev/null | head -n1 || true)
+
+            if [ -n "$matched" ]; then
+              cp -v "$matched" "$dest"
+            else
+              echo "⚠️ 未找到 ${desc} (${pattern})，跳过创建副本"
+            fi
+          }
+
+          # 按需调整 实际生成的包名规则
+          copy_alias "dist/ipk/easytier-noweb_*_aarch64_generic.ipk" "dist/easytier_noweb_aarch64_generic.ipk" "ipk包"
+          copy_alias "dist/apk/easytier-noweb-*.apk" "dist/easytier-noweb-aarch64_generic.apk" "apk包"
+
+          copy_alias "dist/ipk/${PKG_CFG_NAME}[_-]*.ipk" "dist/${PKG_CFG_NAME}_all.ipk" "ipk包"
+          copy_alias "dist/apk/${PKG_CFG_NAME}[_-]*.apk" "dist/${PKG_CFG_NAME}_all.apk" "apk包"
+
+          copy_alias "dist/ipk/${PKG_i18n_NAME}-zh-cn[_-]*.ipk" "dist/${PKG_i18n_NAME}_zh.ipk" "ipk包"
+          copy_alias "dist/apk/${PKG_i18n_NAME}-zh-cn[_-]*.apk" "dist/${PKG_i18n_NAME}_zh.apk" "apk包"
           
           # 3. 自动生成 index.html (文案更新为 EasyTier)
           echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>EasyTier Feed</title><style>body{font-family:sans-serif;padding:40px;background:#f4f5f7;}h1{color:#333;}ul{list-style:none;padding:0;}li{background:#fff;margin:8px 0;padding:12px 20px;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.05);}a{color:#2f80ed;text-decoration:none;font-weight:bold;font-family:monospace;}a:hover{text-decoration:underline;}</style></head><body>' > dist/index.html
