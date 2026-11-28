@@ -188,7 +188,7 @@ jobs:
           ls -la dist/
           find dist/ -maxdepth 3 -ls
       - name: Deploy to Cloudflare Pages
-        if: ${{ inputs.deploy_cf == 'true' }}
+        if: ${{ inputs.deploy_cf == true }}
         uses: cloudflare/wrangler-action@v4.0.0
         with:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
