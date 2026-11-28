@@ -117,14 +117,16 @@ jobs:
           }
 
           # 按需调整 实际生成的包名规则
-          copy_alias "dist/ipk/easytier-noweb_*_aarch64_generic.ipk" "dist/easytier_noweb_aarch64_generic.ipk" "ipk包"
-          copy_alias "dist/apk/easytier-noweb-*.apk" "dist/easytier-noweb-aarch64_generic.apk" "apk包"
+          copy_alias "dist/aarch64/easytier-noweb_*.ipk" "dist/easytier_noweb_aarch64_generic.ipk" "ipk包"
+          copy_alias "dist/aarch64/easytier-noweb-*.apk" "dist/easytier-noweb-aarch64-generic.apk" "apk包"
 
-          copy_alias "dist/ipk/${PKG_CFG_NAME}[_-]*.ipk" "dist/${PKG_CFG_NAME}_all.ipk" "ipk包"
-          copy_alias "dist/apk/${PKG_CFG_NAME}[_-]*.apk" "dist/${PKG_CFG_NAME}_all.apk" "apk包"
+          copy_alias "dist/aarch64/easytier_[0-9]*_.ipk" "dist/easytier_aarch64_generic_all.ipk" "ipk包"
+          copy_alias "dist/aarch64/easytier-[0-9]*.apk" "dist/easytier-aarch64-generic.apk" "apk包"
 
-          copy_alias "dist/ipk/${PKG_i18n_NAME}-zh-cn[_-]*.ipk" "dist/${PKG_i18n_NAME}_zh.ipk" "ipk包"
-          copy_alias "dist/apk/${PKG_i18n_NAME}-zh-cn[_-]*.apk" "dist/${PKG_i18n_NAME}_zh.apk" "apk包"
+          copy_alias "dist/aarch64/luci-i18n-easytier*.ipk" "dist/luci-i18n-easytier-zh-cn.ipk" "ipk包"
+          copy_alias "dist/aarch64/luci-i18n-easytier*.ipk" "dist/luci-i18n-easytier-zh-cn.apk" "apk包"
+          copy_alias "dist/aarch64/luci-app-easytier*.ipk" "dist/luci-app-easytier-all.ipk" "ipk包"
+          copy_alias "dist/aarch64/luci-app-easytier*.apk" "dist/luci-i18n-easytier-all.apk" "apk包"
           
           # 3. 自动生成 index.html (文案更新为 EasyTier)
           echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>EasyTier Feed</title><style>body{font-family:sans-serif;padding:40px;background:#f4f5f7;}h1{color:#333;}ul{list-style:none;padding:0;}li{background:#fff;margin:8px 0;padding:12px 20px;border-radius:6px;box-shadow:0 2px 4px rgba(0,0,0,0.05);}a{color:#2f80ed;text-decoration:none;font-weight:bold;font-family:monospace;}a:hover{text-decoration:underline;}</style></head><body>' > dist/index.html
