@@ -13,6 +13,12 @@ on:
     #     type: boolean
     #     default: true
     #     required: true
+    inputs:
+      deploy_cf:
+        description: '是否发布到 Cloudflare Pages'
+        type: boolean
+        default: true
+    
 
 permissions:
   contents: write
@@ -45,6 +51,7 @@ jobs:
           name_is_regexp: true
           path: aarch64
           use_unzip: true
+          merge_multiple: true 
           
       - name: Download Core Artifact x86_64
         uses: dawidd6/action-download-artifact@v28
@@ -56,6 +63,7 @@ jobs:
           name_is_regexp: true
           path: x86_64
           use_unzip: true
+          merge_multiple: true 
 
 
 
@@ -179,6 +187,7 @@ jobs:
           echo "📂 准备上传到 Cloudflare Pages 的文件列表："
           ls -la dist/
       - name: Deploy to Cloudflare Pages
+        if: ${{ inputs.deploy_cf == 'true' }}
         uses: cloudflare/wrangler-action@v4.0.0
         with:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
