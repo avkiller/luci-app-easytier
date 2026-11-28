@@ -7,7 +7,7 @@ on:
       tag:
         description: '请填写发布Releases的版本号（留空不发布）'
         required: false
-        default: 'v2.6.4'
+        default: 'v2.7.0'
       text:
         description: '请填写发布的说明'
         required: false
@@ -23,7 +23,7 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.arch }}-${{ matrix.sdk }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -55,7 +55,7 @@ jobs:
           
         sdk:
           - openwrt-24.10
-          # - SNAPSHOT
+          - SNAPSHOT
 
     steps:
       - uses: actions/checkout@v6
@@ -106,7 +106,7 @@ jobs:
 
   release:
     name: Publish Release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     if: ${{ github.event.inputs.tag != '' }}
 
