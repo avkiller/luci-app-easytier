@@ -160,7 +160,11 @@ jobs:
             echo "        <ul>" >> dist/index.html
     
             # 列出该目录下的所有文件（排除 index.html）
-            find "$dir" -maxdepth 1 -type f ! -name "index.html" ! -name "index.json" | while read -r file; do
+            find "$dir" -maxdepth 1 -type f \
+            ! -name "index.html" \
+            ! -name "index.json" \
+            ! -name "Packages.bom.cdx.json" \
+            | while read -r file; do
               filename=$(basename "$file")
               # 获取修改时间
               mtime=$(stat -c '%y' "$file" 2>/dev/null | cut -d'.' -f1 | sed 's/-/./g')
