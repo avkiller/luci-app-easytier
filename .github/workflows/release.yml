@@ -42,7 +42,7 @@ jobs:
           echo "CORE_ID=$core_run_id" >> $GITHUB_ENV
 
       - name: Download Core Artifact aarch64
-        uses: dawidd6/action-download-artifact@v22
+        uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           run_id: ${{ env.CORE_ID }}
@@ -50,11 +50,11 @@ jobs:
           name: aarch64_generic-*
           name_is_regexp: true
           path: aarch64
-          use_unzip: true
+          use_unzip: false
           merge_multiple: true 
           
       - name: Download Core Artifact x86_64
-        uses: dawidd6/action-download-artifact@v22
+        uses: dawidd6/action-download-artifact@v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           run_id: ${{ env.CORE_ID }}
@@ -62,7 +62,7 @@ jobs:
           name:  x86_64-*
           name_is_regexp: true
           path: x86_64
-          use_unzip: true
+          use_unzip: false
           merge_multiple: true 
 
 
