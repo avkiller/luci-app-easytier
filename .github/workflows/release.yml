@@ -141,7 +141,7 @@ jobs:
           copy_alias "dist/aarch64/luci-i18n-easytier*.ipk" "dist/luci-i18n-easytier-zh-cn.apk" "apk包"
          
           copy_alias "dist/aarch64/luci-app-easytier*.ipk" "dist/luci-app-easytier-all.ipk" "ipk包"
-          copy_alias "dist/aarch64/luci-app-easytier*.apk" "dist/luci-i18n-easytier-all.apk" "apk包"
+          copy_alias "dist/aarch64/luci-app-easytier*.apk" "dist/luci-easytier-all.apk" "apk包"
     
           
           # 3. 自动生成 index.html (文案更新为 EasyTier)
