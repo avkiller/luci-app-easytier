@@ -1,0 +1,167 @@
+name: Build-OpenWrt-EasyTier-avkiller-self
+
+on:
+  #push:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '请填写发布Releases的版本号（留空不发布）'
+        required: false
+        default: 'v2.7.1'
+      text:
+        description: '请填写发布的说明'
+        required: false
+        default: ''
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TAG: "${{ github.event.inputs.tag }}"
+  TZ: Asia/Shanghai
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}-${{ matrix.sdk }}
+    runs-on: ubuntu-24.04
+    #timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          # - aarch64_cortex-a53
+          # - aarch64_cortex-a72
+          - aarch64_generic
+          # - arm_arm1176jzf-s_vfp
+          # - arm_arm926ej-s
+          # - arm_cortex-a15_neon-vfpv4
+          # - arm_cortex-a5_vfpv4
+          # - arm_cortex-a7
+          # - arm_cortex-a7_neon-vfpv4
+          # - arm_cortex-a8_vfpv3
+          # - arm_cortex-a9
+          # - arm_cortex-a9_neon
+          # - arm_cortex-a9_vfpv3-d16
+          # - arm_fa526
+          #- arm_mpcore
+          # - arm_xscale
+          # - mips_24kc
+          #- mips_4kec
+          # - mips_mips32
+          # - mipsel_24kc
+          # - mipsel_24kc_24kf
+          # - mipsel_74kc
+          # - mipsel_mips32
+          - x86_64
+          
+        sdk:
+          - 24.10.7
+          - 25.12.5
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Cache OpenWrt SDK
+        if: false
+        uses: actions/cache@v5
+        with:
+          path: |
+            /opt/openwrt-sdk-${{ matrix.arch }}-${{ matrix.sdk }}
+            dl
+          key: sdk-${{ matrix.arch }}-${{ matrix.sdk }}
+          
+      - name: Create i18n uci-defaults file
+        run: |
+          mkdir -p luci-app-easytier/root/etc/uci-defaults
+          cat > luci-app-easytier/root/etc/uci-defaults/luci-i18n-easytier-zh-cn << 'EOF'
+          #!/bin/sh
+          uci -q batch << EOI
+          set luci.languages.zh_cn='简体中文 (Simplified Chinese)'
+          commit luci
+          EOI
+          rm -f /tmp/luci-indexcache /tmp/luci-modulecache/*
+          exit 0
+          EOF
+          chmod +x luci-app-easytier/root/etc/uci-defaults/luci-i18n-easytier-zh-cn
+          
+      - name: Building packages
+        uses: avkiller/gh-action-sdk@main
+        env:
+          ARCH: ${{ matrix.arch }}-${{ matrix.sdk }}
+          FEEDNAME: packages_ci
+          PACKAGES: easytier easytier-noweb luci-app-easytier
+          #NO_DEFAULT_FEEDS: 1
+          CCACHE: "1"
+          CCACHE_MAXSIZE: 2G
+          SDK_CACHE: "1"
+          NO_REFRESH_CHECK: 1
+          NO_SHFMT_CHECK: 1
+          MAKEFLAGS: -j$(nproc)
+          INDEX: 1
+          KEY_BUILD: ${{ secrets.KEY_BUILD }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          V: s
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.arch }}-${{ matrix.sdk }}
+          path: bin/packages/${{ matrix.arch }}/packages_ci/*
+
+  release:
+    name: Publish Release
+    runs-on: ubuntu-24.04
+    needs: build
+    if: ${{ github.event.inputs.tag != '' }}
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+
+      - name: Prepare release info
+        run: |
+          sudo timedatectl set-timezone "Asia/Shanghai"
+          echo "当前目录文件列表"
+          ls -la
+          ls -la artifacts
+
+          # 1. 检查并解压（适配新版本行为）
+          # if [ -f "artifacts/aarch64_generic-openwrt-24.10.zip" ]; then
+          #    echo "📦 Artifact is a zip file, extracting..."
+          #    unzip -q artifacts/aarch64_generic-openwrt-24.10.zip -d artifacts/
+          #   # 删除原始zip，避免后续误处理
+          #    rm artifacts/aarch64_generic-openwrt-24.10.zip
+          # fi
+          echo "📦 检查并解压所有 artifact 压缩包..."
+          for zip_file in artifacts/*.zip; do
+            if [ -f "$zip_file" ]; then
+              echo "  解压: $(basename "$zip_file")"
+              unzip -q "$zip_file" -d artifacts/
+              rm -f "$zip_file"
+            fi
+          done
+
+          mkdir -p release
+          shopt -s nullglob
+          for dir in artifacts/*; do
+            name=$(basename "$dir")
+            files=("$dir"/*.ipk "$dir"/*.apk "$dir"/*.md)
+            if [ ${#files[@]} -gt 0 ]; then
+              zip -j "release/EasyTier-${{ env.TAG }}-${name}.zip" "${files[@]}"
+            fi
+          done
+          echo "build_time=$(TZ=UTC-8 date '+%Y年%m月%d日%H:%M:%S' | jq -sRr @uri)" >> $GITHUB_ENV
+          echo "release 目录列表"
+          ls -la release/
+
+      - name: Release
+        uses: softprops/action-gh-release@v3
+        with:
+            token: ${{ secrets.GITHUB_TOKEN }}        
+            tag_name: ${{ env.TAG }}
+            overwrite_files: true
+            files: release/*.zip
+ 
