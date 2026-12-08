@@ -92,14 +92,14 @@ jobs:
           ARCH: ${{ matrix.arch }}-${{ matrix.sdk }}
           FEEDNAME: packages_ci
           PACKAGES: easytier easytier-noweb luci-app-easytier
-          NO_DEFAULT_FEEDS: 1
+          #NO_DEFAULT_FEEDS: 1
           CCACHE: "1"
           CCACHE_MAXSIZE: 2G
           SDK_CACHE: "1"
           NO_REFRESH_CHECK: 1
           NO_SHFMT_CHECK: 1
           MAKEFLAGS: -j$(nproc)
-          INDEX: 0
+          INDEX: 1
           KEY_BUILD: ${{ secrets.KEY_BUILD }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           V: 0
