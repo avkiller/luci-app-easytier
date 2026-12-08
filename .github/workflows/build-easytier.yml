@@ -1,0 +1,40 @@
+name: LuCI App Aurora Config Build for avkiller
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build luci-app-easytier ${{ matrix.sdk }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: ["24.10.6", "25.12.5"]
+        arch: ["aarch64_generic", "x86_64"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: slug
+        run: echo "ref=${GITHUB_REF_NAME//\//-}" >> "$GITHUB_OUTPUT"
+      - id: build
+        uses: avkiller/build-luci-package@master
+        with:
+          sdk: ${{ matrix.sdk }}
+          arch: ${{ matrix.arch }}
+          packages: '[{"pkg":"easytier easytier-noweb luci-app-easytier","path":".","langs":["zh-cn"]}]'
+      - uses: actions/upload-artifact@v6
+        if: false
+        with:
+          name: luci-app-easytier-${{ steps.slug.outputs.ref }}-${{ steps.build.outputs.pkg_type }}
+          path: |
+            out/luci-app-easytier[_-]*.[ai]pk
+            out/luci-i18n-easytier-zh-cn[_-]*.[ai]pk
+
+        env:
+          USIGN_KEY: ${{ secrets.USIGN_PRIVATE_KEY }}
+          APK_KEY: ${{ secrets.APK_PRIVATE_KEY }}
