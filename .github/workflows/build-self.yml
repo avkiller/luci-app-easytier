@@ -12,7 +12,11 @@ on:
         description: '请填写发布的说明'
         required: false
         default: ''
-        
+      sdk-archive-cache:
+        description: '是否开启sdk包缓存'
+        #type: number
+        required: false
+        default: '0'
       mirror_host:
         description: "OpenWrt 海外/官方镜像源（默认官方，可按需切换测试）"
         type: choice
@@ -41,31 +45,7 @@ jobs:
       fail-fast: false
       matrix:
         arch:
-          # - aarch64_cortex-a53
-          # - aarch64_cortex-a72
-          - aarch64_generic
-          # - arm_arm1176jzf-s_vfp
-          # - arm_arm926ej-s
-          # - arm_cortex-a15_neon-vfpv4
-          # - arm_cortex-a5_vfpv4
-          # - arm_cortex-a7
-          # - arm_cortex-a7_neon-vfpv4
-          # - arm_cortex-a8_vfpv3
-          # - arm_cortex-a9
-          # - arm_cortex-a9_neon
-          # - arm_cortex-a9_vfpv3-d16
-          # - arm_fa526
-          #- arm_mpcore
-          # - arm_xscale
-          # - mips_24kc
-          #- mips_4kec
-          # - mips_mips32
-          # - mipsel_24kc
-          # - mipsel_24kc_24kf
-          # - mipsel_74kc
-          # - mipsel_mips32
-          - x86_64
-          
+          - aarch64_generic 
         sdk:
           - 24.10.7
           - 25.12.5
@@ -74,29 +54,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Cache OpenWrt SDK
-        if: false
-        uses: actions/cache@v5
-        with:
-          path: |
-            /opt/openwrt-sdk-${{ matrix.arch }}-${{ matrix.sdk }}
-            dl
-          key: sdk-${{ matrix.arch }}-${{ matrix.sdk }}
-          
-      - name: Create i18n uci-defaults file
-        if: false
-        run: |
-          mkdir -p luci-app-easytier/root/etc/uci-defaults
-          cat > luci-app-easytier/root/etc/uci-defaults/luci-i18n-easytier-zh-cn << 'EOF'
-          #!/bin/sh
-          uci -q batch << EOI
-          set luci.languages.zh_cn='简体中文 (Simplified Chinese)'
-          commit luci
-          EOI
-          rm -f /tmp/luci-indexcache /tmp/luci-modulecache/*
-          exit 0
-          EOF
-          chmod +x luci-app-easytier/root/etc/uci-defaults/luci-i18n-easytier-zh-cn
           
       - name: Building packages
         uses: avkiller/gh-action-sdk@main
@@ -115,6 +72,7 @@ jobs:
           KEY_BUILD: ${{ secrets.KEY_BUILD }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           MIRROR_HOST: ${{ inputs.mirror_host }}
+          SDK_ARCHIVE_CACHE: ${{ inputs.sdk-archive-cache }}
           V: 0
 
       - name: Upload artifacts
