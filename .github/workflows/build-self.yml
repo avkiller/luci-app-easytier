@@ -14,9 +14,9 @@ on:
         default: ''
       sdk-archive-cache:
         description: '是否开启sdk包缓存'
-        #type: number
         required: false
-        default: '0'
+        default: "0"
+        type: string
       mirror_host:
         description: "OpenWrt 海外/官方镜像源（默认官方，可按需切换测试）"
         type: choice
