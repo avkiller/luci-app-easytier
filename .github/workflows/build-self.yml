@@ -46,6 +46,7 @@ jobs:
       matrix:
         arch:
           - aarch64_generic 
+          - x86_64
         sdk:
           - 24.10.7
           - 25.12.5
