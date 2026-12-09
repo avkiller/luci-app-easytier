@@ -21,8 +21,9 @@ on:
         options:
           - "https://downloads.openwrt.org"
           - "https://mirror-03.infra.openwrt.org"
-          - "https://mirrors.edge.kernel.org/openwrt"
-          - "https://mirrors.dotsrc.org/openwrt"
+          - "https://mirrors.ustc.edu.cn/openwrt"
+          - "https://mirror.marwan.ma/openwrt"
+          - "https://openwrt.pixeldeck.net"
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
