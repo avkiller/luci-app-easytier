@@ -1,0 +1,75 @@
+name: Build-test
+
+on:
+  #push:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '请填写发布Releases的版本号（留空不发布）'
+        required: false
+        default: 'v2.7.1'
+      text:
+        description: '请填写发布的说明'
+        required: false
+        default: ''
+      sdk-archive-cache:
+        description: '是否开启sdk包缓存'
+        required: false
+        default: "1"
+        type: string
+      mirror_host:
+        description: "OpenWrt 海外/官方镜像源（默认官方，可按需切换测试）"
+        type: choice
+        default: "https://downloads.openwrt.org"
+        required: false
+        options:
+          - "https://downloads.openwrt.org"
+          - "https://mirror-03.infra.openwrt.org"
+          - "https://mirrors.ustc.edu.cn/openwrt"
+          - "https://mirror.marwan.ma/openwrt"
+          - "https://openwrt.pixeldeck.net"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  TAG: "${{ github.event.inputs.tag }}"
+  TZ: Asia/Shanghai
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}-${{ matrix.sdk }}
+    runs-on: ubuntu-24.04
+    #timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch:
+          - aarch64_generic 
+        sdk:
+          - 24.10.7
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          
+      - name: Building packages
+        uses: avkiller/gh-action-sdk@main
+        env:
+          ARCH: ${{ matrix.arch }}-${{ matrix.sdk }}
+          FEEDNAME: packages_ci
+          PACKAGES: easytier easytier-noweb luci-app-easytier
+          #NO_DEFAULT_FEEDS: 1
+          CCACHE: "1"
+          CCACHE_MAXSIZE: 2G
+          SDK_CACHE: "1"
+          NO_REFRESH_CHECK: 1
+          NO_SHFMT_CHECK: 1
+          MAKEFLAGS: -j$(nproc)
+          INDEX: 1
+          KEY_BUILD: ${{ secrets.KEY_BUILD }}
+          PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          MIRROR_HOST: ${{ inputs.mirror_host }}
+          SDK_ARCHIVE_CACHE: ${{ inputs.sdk-archive-cache }}
+          V: 0
