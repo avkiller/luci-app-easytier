@@ -12,6 +12,17 @@ on:
         description: '请填写发布的说明'
         required: false
         default: ''
+        
+      mirror_host:
+        description: "OpenWrt 海外/官方镜像源（默认官方，可按需切换测试）"
+        type: choice
+        default: "https://downloads.openwrt.org"
+        required: false
+        options:
+          - "https://downloads.openwrt.org"
+          - "https://mirror-03.infra.openwrt.org"
+          - "https://mirrors.edge.kernel.org/openwrt"
+          - "https://mirrors.dotsrc.org/openwrt"
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -102,6 +113,7 @@ jobs:
           INDEX: 1
           KEY_BUILD: ${{ secrets.KEY_BUILD }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
+          MIRROR_HOST: ${{ inputs.mirror_host }}
           V: 0
 
       - name: Upload artifacts
