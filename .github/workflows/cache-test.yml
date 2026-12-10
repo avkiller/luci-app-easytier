@@ -4,27 +4,48 @@ on:
   workflow_dispatch:
     inputs:
       cache_key:
-        description: 'Exact cache key to restore'
+        description: 'Exact cache key to restore (e.g. sdk-cache-Linux-...)'
         required: true
+      restore_keys:
+        description: 'Optional restore-keys prefix fallback (one per line)'
+        required: false
+        default: ''
+      cache_dir:
+        description: 'Target SDK_CACHE_DIR path'
+        required: true
+        default: '/sdk-cache'
 
 jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
+      - name: Prepare cache directory
+        run: |
+          mkdir -p "${{ inputs.cache_dir }}"
+
       - name: Restore SDK cache
-        uses: actions/cache@v5
+        id: restore-cache
+        uses: actions/cache@v4
         with:
-          path: /sdk-cache
+          path: ${{ inputs.cache_dir }}
           key: ${{ inputs.cache_key }}
+          restore-keys: ${{ inputs.restore_keys }}
 
       - name: Inspect cache contents
         run: |
-          ls -la /sdk-cache || true
-          du -sh /sdk-cache/* /sdk-cache/*/* 2>/dev/null || true
+          set -euo pipefail
+          target_dir="${{ inputs.cache_dir }}"
+          echo "[inspect] cache-hit=${{ steps.restore-cache.outputs.cache-hit }}"
+          echo "[inspect] cache_dir=$target_dir"
+          ls -la "$target_dir" || true
+          echo "[inspect] size summary:"
+          du -sh "$target_dir" "$target_dir"/* "$target_dir"/*/* 2>/dev/null || true
+          echo "[inspect] entry tree (max depth 3):"
+          find "$target_dir" -maxdepth 3 2>/dev/null | sort || true
 
       - name: Upload restored cache as artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
-          name: sdk-cache-dump
-          path: /sdk-cache
+          name: sdk-cache-inspect
+          path: ${{ inputs.cache_dir }}
           if-no-files-found: ignore
