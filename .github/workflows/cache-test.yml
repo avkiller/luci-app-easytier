@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cache_key:
-        description: 'Exact cache key to restore (e.g. sdk-artifacts-Linux-...)'
+        description: 'Exact cache key to inspect/restore'
         required: true
       restore_keys:
         description: 'Optional restore-keys prefix fallback (one per line)'
@@ -37,10 +37,22 @@ jobs:
           fi
 
           echo "cache_dir=$target_dir" >> "$GITHUB_ENV"
-          echo "[inspect] resolved cache_dir=$target_dir (owner=$(id -un):$(id -gn))"
+          echo "[inspect] resolved cache_dir=$target_dir"
 
-      - name: Restore SDK cache
+      # 1. 只读探测：不还原、不在 post 阶段创建新缓存
+      - name: Probe cache existence (lookup-only)
+        id: probe-cache
+        uses: actions/cache@v5
+        with:
+          path: ${{ env.cache_dir }}
+          key: ${{ inputs.cache_key }}
+          restore-keys: ${{ inputs.restore_keys }}
+          lookup-only: true
+
+      # 2. 仅当探测到已存在缓存时才真正还原；若本身已命中同 key，post 阶段也不会再建新的
+      - name: Restore existing cache
         id: restore-cache
+        if: steps.probe-cache.outputs.cache-hit == 'true'
         uses: actions/cache@v5
         with:
           path: ${{ env.cache_dir }}
@@ -51,8 +63,14 @@ jobs:
         run: |
           set -euo pipefail
           target_dir="${{ env.cache_dir }}"
-          echo "[inspect] cache-hit=${{ steps.restore-cache.outputs.cache-hit }}"
-          echo "[inspect] cache_dir=$target_dir"
+          echo "[inspect] probe-hit=${{ steps.probe-cache.outputs.cache-hit }}"
+          echo "[inspect] restore-hit=${{ steps.restore-cache.outputs.cache-hit }}"
+          if [ "${{ steps.probe-cache.outputs.cache-hit }}" != 'true' ]; then
+            echo "[inspect] target cache does not exist; skip restore and avoid creating a new cache entry."
+            rm -rf "$target_dir"
+            exit 0
+          fi
+
           ls -la "$target_dir" || true
           echo "[inspect] size summary:"
           du -sh "$target_dir" "$target_dir"/* "$target_dir"/*/* 2>/dev/null || true
@@ -60,6 +78,7 @@ jobs:
           find "$target_dir" -maxdepth 3 2>/dev/null | sort || true
 
       - name: Upload restored cache as artifact
+        if: steps.probe-cache.outputs.cache-hit == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: sdk-cache-inspect
