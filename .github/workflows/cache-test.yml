@@ -38,7 +38,21 @@ jobs:
 
           echo "cache_dir=$target_dir" >> "$GITHUB_ENV"
           echo "[inspect] resolved cache_dir=$target_dir"
-
+          
+      - name: Print context and cache parameters
+        env:
+          INPUT_CACHE_KEY: ${{ inputs.cache_key }}
+          INPUT_RESTORE_KEYS: ${{ inputs.restore_keys }}
+        run: |
+          set -euo pipefail
+          echo "[inspect] github.ref=${{ github.ref }}"
+          echo "[inspect] github.ref_name=${{ github.ref_name }}"
+          echo "[inspect] GITHUB_REF_NAME=${GITHUB_REF_NAME:-<unset>}"
+          echo "[inspect] cache_dir=${cache_dir}"
+          printf '[inspect] key=%s\n' "$INPUT_CACHE_KEY"
+          echo "[inspect] restore_keys start"
+          printf '%s\n' "$INPUT_RESTORE_KEYS"
+          echo "[inspect] restore_keys end"
       # 1. 只读探测：不还原、不在 post 阶段创建新缓存
       - name: Probe cache existence (lookup-only)
         id: probe-cache
